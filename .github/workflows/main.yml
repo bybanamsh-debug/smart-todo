@@ -6,9 +6,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Build APK with Buildozer
-        uses: ArtemGovorov/buildozer-action@v1
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          command: buildozer android debug
+          python-version: '3.10'
+
+      - name: Install Buildozer and Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pip build-essential git python3-dev ffmpeg libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev libportmidi-dev libswscale-dev libavformat-dev libavcodec-dev zlib1g-dev
+          sudo apt-get install -y libgstreamer1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav libffi-dev libssl-dev autoconf automake libtool pkg-config cmake
+          pip3 install --user --upgrade buildozer cython virtualenv
+
+      - name: Initialize Buildozer
+        run: |
+          ~/.local/bin/buildozer init
+          # تعديل الملف باش يقبل الكود ديال Kivy نيشَان
+          sed -i 's/# requirements = python3,kivy/requirements = python3,kivy/' buildozer.spec
+
+      - name: Build APK
+        run: |
+          ~/.local/bin/buildozer android debug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: bin/*.apk
